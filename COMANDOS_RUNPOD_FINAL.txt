@@ -1,0 +1,86 @@
+========================================
+COMANDOS PARA EXECUTAR NO RUNPOD
+========================================
+
+ETAPA 1: Criar o script
+------------------------
+Cole este comando no terminal do RunPod:
+
+cat > /workspace/train.sh << 'SCRIPTEND'
+#!/bin/bash
+set -e
+exec > /workspace/training.log 2>&1
+
+echo "INICIO: $(date)"
+
+export FOLDER_ID="${FOLDER_ID}"
+export HF_TOKEN="${HF_TOKEN}"
+export WORKDIR="/workspace/lora_training"
+
+mkdir -p "$WORKDIR"/{data,output}
+cd "$WORKDIR"
+
+echo "[1/6] Instalando dependencias..."
+pip install -q gdown huggingface_hub
+
+echo "[2/6] Baixando fotos..."
+gdown --folder --id "$FOLDER_ID" -O "$WORKDIR/data/training_images" --quiet
+find "$WORKDIR/data/training_images" -type f ! \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" \) -delete
+
+PHOTO_COUNT=$(find "$WORKDIR/data/training_images" -type f | wc -l)
+echo "Fotos: $PHOTO_COUNT"
+
+echo "[3/6] Login HF..."
+huggingface-cli login --token "$HF_TOKEN" --add-to-git-credential
+
+echo "[4/6] Instalando diffusers..."
+pip install -q diffusers==0.30.0 transformers accelerate peft bitsandbytes safetensors
+
+echo "[5/6] Clonando diffusers..."
+if [ ! -d "/workspace/diffusers" ]; then
+    git clone -q https://github.com/huggingface/diffusers.git /workspace/diffusers
+    cd /workspace/diffusers && git checkout -q tags/v0.30.0
+fi
+
+echo "[6/6] TREINANDO..."
+cd /workspace/diffusers/examples/dreambooth
+
+python train_dreambooth_lora_sdxl.py \
+  --pretrained_model_name_or_path="stabilityai/stable-diffusion-xl-base-1.0" \
+  --instance_data_dir="$WORKDIR/data/training_images" \
+  --output_dir="$WORKDIR/output/gui4_lora_sdxl" \
+  --instance_prompt="photo of gui4 person" \
+  --resolution=768 \
+  --train_batch_size=2 \
+  --gradient_accumulation_steps=2 \
+  --learning_rate=1e-4 \
+  --lr_scheduler="constant" \
+  --max_train_steps=500 \
+  --checkpointing_steps=100 \
+  --seed=42 \
+  --mixed_precision="fp16"
+
+echo "FIM: $(date)"
+touch /workspace/COMPLETE
+SCRIPTEND
+
+
+ETAPA 2: Executar em background
+--------------------------------
+Depois que a Etapa 1 terminar, cole este comando:
+
+chmod +x /workspace/train.sh && nohup /workspace/train.sh &
+
+
+PRONTO! Pode fechar o navegador!
+================================
+
+Para ver o progresso:
+  tail -f /workspace/training.log
+
+Para verificar se terminou:
+  ls -lh /workspace/COMPLETE
+
+Arquivos finais:
+  /workspace/lora_training/output/gui4_lora_sdxl/
+
