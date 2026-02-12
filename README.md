@@ -4,6 +4,8 @@ Repositório com scripts e notebooks para treinar modelo LoRA SDXL personalizado
 
 ## 📦 Arquivos Disponíveis
 
+- **`FaceSwapFamilia_Windows_Pacote.zip`** - Pacote pronto para download/uso no Windows
+
 ### 🚀 Para RunPod:
 - **`RUNPOD_BACKGROUND_COMPLETE.sh`** - Script completo que roda em background
 - **`KOHYA_TRAINING_SCRIPT.sh`** - Script para Kohya SS
@@ -83,4 +85,3 @@ Para dúvidas ou problemas, abra uma issue neste repositório.
 ## 📄 Licença
 
 MIT License
-
