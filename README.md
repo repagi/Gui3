@@ -6,6 +6,14 @@ Repositório com scripts e notebooks para treinar modelo LoRA SDXL personalizado
 
 - **`FaceSwapFamilia_Windows_Pacote.zip`** - Pacote pronto para download/uso no Windows
 
+#### 📁 Passo a passo para chegar nessa pasta (Windows)
+
+1. Abra o **Explorador de Arquivos**.
+2. Vá para a pasta onde você baixou/clonou este repositório (ex.: `Downloads\Gui3`).
+3. Dentro da pasta `Gui3`, localize o arquivo **`FaceSwapFamilia_Windows_Pacote.zip`**.
+4. Se quiser abrir via terminal, na barra de endereço digite `cmd` e pressione Enter.
+5. No terminal, use `dir` para listar os arquivos e confirmar que o `.zip` está na pasta.
+
 ### 🚀 Para RunPod:
 - **`RUNPOD_BACKGROUND_COMPLETE.sh`** - Script completo que roda em background
 - **`KOHYA_TRAINING_SCRIPT.sh`** - Script para Kohya SS
