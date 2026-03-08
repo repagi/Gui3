@@ -3,9 +3,28 @@ import http.server
 import socketserver
 import os
 import cgi
-from urllib.parse import unquote
+from pathlib import Path
 
 PORT = 8080
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB por imagem
+ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png"}
+
+
+def _build_unique_path(base_dir: Path, filename: str) -> Path:
+    """Gera um caminho seguro e único para não sobrescrever uploads existentes."""
+    candidate = base_dir / filename
+    if not candidate.exists():
+        return candidate
+
+    stem = candidate.stem
+    suffix = candidate.suffix
+    counter = 1
+
+    while True:
+        candidate = base_dir / f"{stem}_{counter}{suffix}"
+        if not candidate.exists():
+            return candidate
+        counter += 1
 
 class UploadHandler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
@@ -63,8 +82,10 @@ class UploadHandler(http.server.SimpleHTTPRequestHandler):
             
             uploaded = 0
             skipped = 0
+            oversized = 0
             
-            os.makedirs('training_images', exist_ok=True)
+            training_dir = Path('training_images')
+            training_dir.mkdir(exist_ok=True)
             
             if 'files' in form:
                 fileitem = form['files']
@@ -75,10 +96,16 @@ class UploadHandler(http.server.SimpleHTTPRequestHandler):
                         filename = os.path.basename(item.filename)
                         ext = filename.lower().split('.')[-1]
                         
-                        if ext in ['jpg', 'jpeg', 'png']:
-                            filepath = os.path.join('training_images', filename)
+                        if ext in ALLOWED_EXTENSIONS:
+                            content = item.file.read()
+
+                            if len(content) > MAX_FILE_SIZE:
+                                oversized += 1
+                                continue
+
+                            filepath = _build_unique_path(training_dir, filename)
                             with open(filepath, 'wb') as f:
-                                f.write(item.file.read())
+                                f.write(content)
                             uploaded += 1
                         else:
                             skipped += 1
@@ -95,6 +122,7 @@ class UploadHandler(http.server.SimpleHTTPRequestHandler):
     <style>
         body {{ font-family: Arial; max-width: 600px; margin: 50px auto; padding: 20px; text-align: center; }}
         .success {{ color: #4CAF50; font-size: 24px; margin: 20px 0; }}
+        .warning {{ color: #ff9800; }}
         .info {{ background: #e7f3fe; padding: 15px; margin: 20px 0; }}
         a {{ display: inline-block; margin-top: 20px; padding: 10px 20px; background: #2196F3; color: white; text-decoration: none; }}
     </style>
@@ -103,7 +131,8 @@ class UploadHandler(http.server.SimpleHTTPRequestHandler):
     <h1>✅ Upload Concluído!</h1>
     <div class="success">
         <p>{uploaded} fotos enviadas com sucesso!</p>
-        {f'<p style="color: orange;">{skipped} arquivos ignorados (não são imagens)</p>' if skipped > 0 else ''}
+        {f'<p class="warning">{skipped} arquivos ignorados (não são imagens)</p>' if skipped > 0 else ''}
+        {f'<p class="warning">{oversized} arquivos ignorados (maiores que {MAX_FILE_SIZE // (1024 * 1024)}MB)</p>' if oversized > 0 else ''}
     </div>
     <div class="info">
         <p><strong>Próximo passo:</strong></p>
@@ -129,4 +158,3 @@ if __name__ == "__main__":
         print(f"\n⚠️  Para parar o servidor: Ctrl+C")
         print("=" * 60)
         httpd.serve_forever()
-
